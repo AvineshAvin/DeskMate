@@ -1,19 +1,23 @@
 from contextlib import asynccontextmanager
 import json
 import logging
+import os
 from pathlib import Path
+import tempfile
 from typing import Any, Literal
 
-from fastapi import FastAPI
+from fastapi import FastAPI, File, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 import psycopg
 from pydantic import BaseModel, Field
 
 from app.agent.graph import agent_graph
 from app.config import settings
+from app.guardrails.pii import redact_pii
 from app.rag.chunker import load_all_policy_chunks
 from app.rag.ingest import ingest_policies
+from app.voice.providers import stt_provider, tts_provider
 
 logger = logging.getLogger("deskmate.api")
 
@@ -159,3 +163,49 @@ async def chat_stream(req: ChatRequest) -> StreamingResponse:
             yield f"event: error\ndata: {json.dumps({'error': str(exc)})}\n\n"
 
     return StreamingResponse(event_generator(), media_type="text/event-stream")
+
+
+class SpeakRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=4000)
+
+
+@app.post("/api/voice/transcribe")
+async def voice_transcribe(audio: UploadFile = File(...)) -> JSONResponse:
+    raw_bytes = await audio.read()
+    if not raw_bytes or len(raw_bytes) < 200:
+        return JSONResponse({"error": "Empty audio received."}, status_code=400)
+
+    suffix = Path(audio.filename or "voice.webm").suffix or ".webm"
+    tmp_path = ""
+    try:
+        with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
+            tmp.write(raw_bytes)
+            tmp_path = tmp.name
+
+        raw_transcript = stt_provider.transcribe(tmp_path)
+        if not raw_transcript.strip():
+            return JSONResponse({"error": "No speech detected in audio."}, status_code=400)
+
+        redacted = redact_pii(raw_transcript)
+        return JSONResponse(
+            {
+                "transcript": redacted.redacted_text,
+                "redactions": [{"entity": r.entity_type, "tag": r.tag} for r in redacted.redactions],
+            }
+        )
+    except Exception as exc:
+        return JSONResponse({"error": f"Transcription failed: {exc}"}, status_code=500)
+    finally:
+        if tmp_path and os.path.exists(tmp_path):
+            os.remove(tmp_path)
+
+
+@app.post("/api/voice/speak")
+async def voice_speak(req: SpeakRequest) -> Response:
+    try:
+        audio_bytes = await tts_provider.synthesize(req.text)
+        if not audio_bytes:
+            return JSONResponse({"error": "Empty TTS audio"}, status_code=503)
+        return Response(content=audio_bytes, media_type="audio/mpeg")
+    except Exception as exc:
+        return JSONResponse({"error": f"TTS unavailable: {exc}"}, status_code=503)
