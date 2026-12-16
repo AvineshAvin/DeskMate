@@ -1,0 +1,161 @@
+from contextlib import asynccontextmanager
+import json
+import logging
+from pathlib import Path
+from typing import Any, Literal
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
+import psycopg
+from pydantic import BaseModel, Field
+
+from app.agent.graph import agent_graph
+from app.config import settings
+from app.rag.chunker import load_all_policy_chunks
+from app.rag.ingest import ingest_policies
+
+logger = logging.getLogger("deskmate.api")
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    if settings.gemini_api_key and settings.gemini_api_key != "your_gemini_api_key_here":
+        try:
+            inserted = ingest_policies(force=False)
+            if inserted:
+                logger.info("Seeded %d policy chunks into pgvector.", inserted)
+        except Exception as exc:
+            logger.warning("Startup policy ingestion skipped/failed: %s", exc)
+    yield
+
+
+app = FastAPI(title="DeskMate API", version="1.0.0", lifespan=lifespan)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+class ChatRequest(BaseModel):
+    message: str = Field(..., min_length=1, max_length=4000)
+    signed_in_as: str = Field(default="HR Admin")
+    channel: Literal["text", "voice"] = "text"
+
+
+@app.get("/health")
+async def health() -> dict[str, Any]:
+    db_ok = False
+    chunk_count = 0
+    try:
+        with psycopg.connect(settings.database_url) as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT COUNT(*) FROM policy_chunks")
+                chunk_count = cur.fetchone()[0]
+                db_ok = True
+    except Exception:
+        db_ok = False
+    return {"status": "ok" if db_ok else "degraded", "db": db_ok, "policy_chunks": chunk_count}
+
+
+@app.get("/api/policies")
+async def list_policies() -> dict[str, Any]:
+    policies_dir = Path("/app/data/policies")
+    if not policies_dir.exists():
+        policies_dir = Path(__file__).resolve().parents[2] / "data" / "policies"
+    chunks = load_all_policy_chunks(policies_dir)
+    grouped: dict[str, list[dict[str, str]]] = {}
+    for c in chunks:
+        grouped.setdefault(c.document, []).append({"section": c.section, "content": c.content})
+    return {
+        "documents": [
+            {"document": doc, "sections": secs}
+            for doc, secs in grouped.items()
+        ]
+    }
+
+
+@app.get("/api/employees")
+async def list_employees() -> dict[str, Any]:
+    try:
+        with psycopg.connect(settings.database_url) as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT employee_id, full_name, role, department FROM employees ORDER BY employee_id"
+                )
+                rows = cur.fetchall()
+        return {
+            "employees": [
+                {"employee_id": r[0], "full_name": r[1], "role": r[2], "department": r[3]}
+                for r in rows
+            ]
+        }
+    except Exception as exc:
+        return {"employees": [], "error": str(exc)}
+
+
+def _build_initial_state(req: ChatRequest) -> dict[str, Any]:
+    return {
+        "raw_input": req.message,
+        "signed_in_as": req.signed_in_as,
+        "channel": req.channel,
+        "traces": [],
+    }
+
+
+@app.post("/api/chat")
+async def chat_sync(req: ChatRequest) -> dict[str, Any]:
+    result = await agent_graph.ainvoke(_build_initial_state(req))
+    return {
+        "answer": result.get("final_answer", ""),
+        "redacted_input": result.get("redacted_input", req.message),
+        "redactions": result.get("redactions", []),
+        "blocked": bool(result.get("blocked", False)),
+        "sources": result.get("passages", []),
+        "cards": result.get("cards", []),
+        "traces": result.get("traces", []),
+    }
+
+
+@app.post("/api/chat/stream")
+async def chat_stream(req: ChatRequest) -> StreamingResponse:
+    async def event_generator():
+        accumulated: dict[str, Any] = {
+            "redacted_input": req.message,
+            "redactions": [],
+            "blocked": False,
+            "passages": [],
+            "cards": [],
+            "final_answer": "",
+            "traces": [],
+        }
+        try:
+            async for update in agent_graph.astream(_build_initial_state(req), stream_mode="updates"):
+                for _node_name, node_payload in update.items():
+                    if not isinstance(node_payload, dict):
+                        continue
+                    for key in ("redacted_input", "redactions", "blocked", "passages", "cards", "final_answer"):
+                        if key in node_payload:
+                            accumulated[key] = node_payload[key]
+                    for trace in node_payload.get("traces", []):
+                        accumulated["traces"].append(trace)
+                        yield f"event: trace\ndata: {json.dumps(trace)}\n\n"
+
+            final_payload = {
+                "answer": accumulated["final_answer"],
+                "redacted_input": accumulated["redacted_input"],
+                "redactions": accumulated["redactions"],
+                "blocked": accumulated["blocked"],
+                "sources": accumulated["passages"],
+                "cards": accumulated["cards"],
+                "traces": accumulated["traces"],
+            }
+            yield f"event: final\ndata: {json.dumps(final_payload)}\n\n"
+        except Exception as exc:
+            yield f"event: error\ndata: {json.dumps({'error': str(exc)})}\n\n"
+
+    return StreamingResponse(event_generator(), media_type="text/event-stream")
