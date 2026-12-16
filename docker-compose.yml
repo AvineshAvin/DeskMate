@@ -1,0 +1,23 @@
+services:
+  db:
+    image: pgvector/pgvector:0.8.7-pg16
+    container_name: deskmate-db
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-deskmate}
+      POSTGRES_USER: ${POSTGRES_USER:-deskmate_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-deskmate_admin_pw}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+      - ./db/seed.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-deskmate_admin} -d ${POSTGRES_DB:-deskmate}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  pgdata:
