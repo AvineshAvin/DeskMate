@@ -19,5 +19,23 @@ services:
       retries: 10
       start_period: 10s
 
+  mcp:
+    build:
+      context: ./mcp_server
+    container_name: deskmate-mcp
+    environment:
+      MCP_DATABASE_URL: ${MCP_DATABASE_URL:-postgresql://mcp_reader:mcp_reader_pw@db:5432/deskmate}
+    ports:
+      - "8001:8001"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8001/health')\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
 volumes:
   pgdata:
