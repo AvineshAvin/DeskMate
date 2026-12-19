@@ -50,7 +50,7 @@ export function LeftSidebar({
             </option>
           ))}
         </select>
-        <p className="mt-1 text-[11px] text-slate-500">
+        <p className="mt-1 text-[11px] text-slate-400">
           {signedInAs === "HR Admin"
             ? "Can query any employee record."
             : `Scoped to ${signedInAs} only (enforced in code).`}
@@ -58,17 +58,17 @@ export function LeftSidebar({
       </div>
 
       <div>
-        <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-300">
+        <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-300">
           <Sparkles className="h-3.5 w-3.5 text-cyan-400" />
           Try Asking
         </div>
-        <div className="space-y-1.5">
+        <div className="space-y-1">
           {EXAMPLE_QUESTIONS.map((q) => (
             <button
               key={q}
               type="button"
               onClick={() => onSelectQuestion(q)}
-              className="w-full rounded-xl border border-white/10 bg-slate-900/50 px-2.5 py-2 text-left text-xs text-slate-300 transition hover:border-cyan-400/40 hover:bg-slate-800/70 hover:text-white"
+              className="w-full rounded-xl border border-white/10 bg-slate-900/50 px-2.5 py-1.5 text-left text-[11px] leading-snug text-slate-300 transition hover:border-cyan-400/40 hover:bg-slate-800/70 hover:text-white"
             >
               {q}
             </button>

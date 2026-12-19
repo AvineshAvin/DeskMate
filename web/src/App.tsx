@@ -62,6 +62,17 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setActivePassage(null);
+        setActivePolicy(null);
+      }
+    };
+    window.addEventListener("keydown", onEsc);
+    return () => window.removeEventListener("keydown", onEsc);
+  }, []);
+
+  useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, isStreaming]);
 
@@ -518,6 +529,9 @@ export function App() {
       {/* Citation Passage Modal */}
       {activePassage && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={activePassage.citation}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
           onClick={() => setActivePassage(null)}
         >
@@ -531,16 +545,21 @@ export function App() {
               </span>
               <button
                 type="button"
+                aria-label="Close citation modal"
                 onClick={() => setActivePassage(null)}
                 className="rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-200">
-              {activePassage.content}
-            </p>
-            <p className="mt-3 font-mono text-[11px] text-slate-500">
+            <div className="space-y-1.5 text-sm leading-relaxed text-slate-200">
+              {activePassage.content.split("\n").map((line, i) => (
+                <p key={i} className={line.trim().startsWith("-") ? "pl-3" : ""}>
+                  {line.replace(/\*\*/g, "").replace(/`/g, "")}
+                </p>
+              ))}
+            </div>
+            <p className="mt-3 font-mono text-[11px] text-slate-400">
               Cosine similarity: {activePassage.similarity}
             </p>
           </div>
@@ -550,6 +569,9 @@ export function App() {
       {/* Policy Document Modal */}
       {activePolicy && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={activePolicy.document}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
           onClick={() => setActivePolicy(null)}
         >
@@ -561,6 +583,7 @@ export function App() {
               <h3 className="text-base font-semibold text-white">{activePolicy.document}</h3>
               <button
                 type="button"
+                aria-label="Close policy modal"
                 onClick={() => setActivePolicy(null)}
                 className="rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white"
               >
@@ -571,7 +594,13 @@ export function App() {
               {activePolicy.sections.map((s) => (
                 <div key={s.section}>
                   <h4 className="font-mono text-xs font-semibold text-cyan-300">{s.section}</h4>
-                  <p className="mt-1 whitespace-pre-wrap text-sm text-slate-300">{s.content}</p>
+                  <div className="mt-1 space-y-1 text-sm text-slate-300">
+                    {s.content.split("\n").map((line, i) => (
+                      <p key={i} className={line.trim().startsWith("-") ? "pl-3" : ""}>
+                        {line.replace(/\*\*/g, "").replace(/`/g, "")}
+                      </p>
+                    ))}
+                  </div>
                 </div>
               ))}
             </div>

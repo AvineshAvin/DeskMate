@@ -5,7 +5,7 @@ from typing import Any, Literal
 
 import psycopg
 from psycopg.rows import dict_row
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
@@ -17,11 +17,7 @@ MCP_DATABASE_URL = os.environ.get(
 _EMP_ID_RE = re.compile(r"^E\d{3,6}$")
 _TKT_ID_RE = re.compile(r"^TKT-[A-Z0-9-]{4,20}$")
 
-mcp = FastMCP(
-    "DeskMateMCP",
-    host="0.0.0.0",
-    port=8001,
-)
+mcp = MCPServer("DeskMateMCP")
 
 
 def _validate_employee_id(employee_id: str) -> str:
@@ -171,4 +167,4 @@ def get_ticket(ticket_id: str) -> dict[str, Any]:
 
 
 if __name__ == "__main__":
-    mcp.run(transport="streamable-http")
+    mcp.run(transport="streamable-http", host="0.0.0.0", port=8001)
