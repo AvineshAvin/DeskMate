@@ -58,7 +58,7 @@ def main() -> int:
     ]
     all_passed = True
 
-    with httpx.Client(timeout=60.0) as client:
+    with httpx.Client(timeout=120.0) as client:
         for c in cases:
             r = client.post(API_URL, json={"message": c["question"], "signed_in_as": "HR Admin"})
             r.raise_for_status()
@@ -72,7 +72,9 @@ def main() -> int:
                 ans_short = ans_short[:137] + "..."
             cites = ", ".join(s.get("citation", "") for s in payload.get("sources", [])) or "—"
             status = "PASS" if passed else f"FAIL ({'; '.join(reasons)})"
-            rows.append(f"| {c['id']} | {c['question']} | {ans_short} | {cites} | {status} |")
+            row = f"| {c['id']} | {c['question']} | {ans_short} | {cites} | {status} |"
+            print(row, flush=True)
+            rows.append(row)
 
     readme = README_PATH.read_text(encoding="utf-8")
     start_marker = "<!-- LIVE_TEST_RESULTS_START -->"

@@ -192,7 +192,10 @@ async def node_router(state: AgentState) -> dict[str, Any]:
     decision = _heuristic_route(text, state.get("is_greeting", False))
     if decision is None:
         try:
-            client = genai.Client(api_key=settings.gemini_api_key)
+            client = genai.Client(
+                api_key=settings.gemini_api_key,
+                http_options=types.HttpOptions(timeout=20_000),
+            )
             resp = client.models.generate_content(
                 model=settings.gemini_model,
                 contents=(
@@ -208,6 +211,7 @@ async def node_router(state: AgentState) -> dict[str, Any]:
                     temperature=0.0,
                     response_mime_type="application/json",
                     response_schema=_RouteDecision,
+                    thinking_config=types.ThinkingConfig(thinking_budget=0),
                 ),
             )
             decision = _RouteDecision.model_validate_json(resp.text)
@@ -466,13 +470,17 @@ async def node_grounded_answer(state: AgentState) -> dict[str, Any]:
         f"<tool_data>\n{tool_block}\n</tool_data>"
     )
 
-    client = genai.Client(api_key=settings.gemini_api_key)
+    client = genai.Client(
+        api_key=settings.gemini_api_key,
+        http_options=types.HttpOptions(timeout=30_000),
+    )
     resp = client.models.generate_content(
         model=settings.gemini_model,
         contents=user_prompt,
         config=types.GenerateContentConfig(
             system_instruction=system_prompt,
             temperature=0.1,
+            thinking_config=types.ThinkingConfig(thinking_budget=0),
         ),
     )
     return {
