@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  Activity,
   ChevronDown,
   Command,
   PanelRight,
@@ -50,8 +49,18 @@ export function TopBar({
         setArchOpen(false);
       }
     };
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setAvatarOpen(false);
+        setArchOpen(false);
+      }
+    };
     window.addEventListener("mousedown", onClickOutside);
-    return () => window.removeEventListener("mousedown", onClickOutside);
+    window.addEventListener("keydown", onEsc);
+    return () => {
+      window.removeEventListener("mousedown", onClickOutside);
+      window.removeEventListener("keydown", onEsc);
+    };
   }, []);
 
   const currentEmp = employees.find((e) => e.employee_id === signedInAs);

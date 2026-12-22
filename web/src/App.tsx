@@ -405,14 +405,14 @@ export function App() {
             mobileTab === "chat" ? "flex" : "hidden"
           } relative min-h-0 flex-1 flex-col overflow-hidden lg:flex`}
         >
-          <div className="flex-1 overflow-y-auto px-4 pb-32 pt-6 sm:px-6">
+          <div className="flex-1 overflow-y-auto px-4 pb-36 pt-3 sm:px-6 sm:pb-32 sm:pt-6">
             <div className="mx-auto w-full max-w-[760px]">
               {!hasChatStarted ? (
                 <motion.div
                   initial={prefersReduced ? {} : { opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.25 }}
-                  className="flex flex-col items-center pt-6 text-center sm:pt-10"
+                  className="flex flex-col items-center pt-2 text-center sm:pt-10"
                 >
                   <VoiceOrb
                     state={orbState}

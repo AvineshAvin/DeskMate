@@ -17,7 +17,7 @@ export function LeftSidebar({
   return (
     <aside
       className={`flex h-full shrink-0 flex-col border-r border-line-subtle bg-surface transition-all duration-200 ${
-        collapsed ? "w-14" : "w-64"
+        collapsed ? "w-full lg:w-14" : "w-full lg:w-64"
       }`}
     >
       <div className="flex h-11 items-center justify-between border-b border-line-subtle px-3">
@@ -31,7 +31,7 @@ export function LeftSidebar({
           type="button"
           onClick={onToggleCollapse}
           aria-label={collapsed ? "Expand policy sidebar" : "Collapse policy sidebar"}
-          className="ml-auto flex h-7 w-7 items-center justify-center rounded-sm text-ink-muted transition hover:bg-elevated hover:text-ink-primary"
+          className="ml-auto hidden h-7 w-7 items-center justify-center rounded-sm text-ink-muted transition hover:bg-elevated hover:text-ink-primary lg:flex"
         >
           {collapsed ? (
             <ChevronRight className="h-4 w-4" />
