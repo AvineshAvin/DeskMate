@@ -23,8 +23,31 @@ from app.voice.providers import stt_provider, tts_provider
 logger = logging.getLogger("deskmate.api")
 
 
+def _ensure_db_initialized() -> None:
+    """Idempotently initialize schema and fictional seed data on fresh Postgres (e.g., Render)."""
+    db_dir = Path("/app/db")
+    if not db_dir.exists():
+        db_dir = Path(__file__).resolve().parents[2] / "db"
+    init_sql = db_dir / "init.sql"
+    seed_sql = db_dir / "seed.sql"
+    if not init_sql.exists() or not seed_sql.exists():
+        return
+    with psycopg.connect(settings.database_url) as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT to_regclass('public.employees')")
+            exists = cur.fetchone()[0] is not None
+            if not exists:
+                cur.execute(init_sql.read_text(encoding="utf-8"))
+                cur.execute(seed_sql.read_text(encoding="utf-8"))
+        conn.commit()
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    try:
+        _ensure_db_initialized()
+    except Exception as exc:
+        logger.warning("Startup DB initialization skipped/failed: %s", exc)
     if settings.gemini_api_key and settings.gemini_api_key != "your_gemini_api_key_here":
         try:
             inserted = ingest_policies(force=False)

@@ -39,7 +39,8 @@ services:
 
   api:
     build:
-      context: ./api
+      context: .
+      dockerfile: api/Dockerfile
     container_name: deskmate-api
     env_file:
       - .env
