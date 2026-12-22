@@ -7,6 +7,7 @@ import tempfile
 from typing import Any, Literal
 
 from fastapi import FastAPI, File, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 import psycopg
@@ -182,7 +183,7 @@ async def voice_transcribe(audio: UploadFile = File(...)) -> JSONResponse:
             tmp.write(raw_bytes)
             tmp_path = tmp.name
 
-        raw_transcript = stt_provider.transcribe(tmp_path)
+        raw_transcript = await run_in_threadpool(stt_provider.transcribe, tmp_path)
         if not raw_transcript.strip():
             return JSONResponse({"error": "No speech detected in audio."}, status_code=400)
 

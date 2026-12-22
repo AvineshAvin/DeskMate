@@ -46,6 +46,7 @@ services:
     environment:
       DATABASE_URL: ${DATABASE_URL:-postgresql://deskmate_admin:deskmate_admin_pw@db:5432/deskmate}
       MCP_SERVER_URL: ${MCP_SERVER_URL:-http://mcp:8001/mcp}
+      HF_HUB_DISABLE_XET: "1"
     ports:
       - "8000:8000"
     volumes:
