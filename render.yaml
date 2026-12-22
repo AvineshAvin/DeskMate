@@ -49,10 +49,10 @@ services:
     routes:
       - type: rewrite
         source: /api/*
-        destination: https://deskmate-api.onrender.com/api/*
+        destination: https://deskmate-api-uq4x.onrender.com/api/*
       - type: rewrite
         source: /health
-        destination: https://deskmate-api.onrender.com/health
+        destination: https://deskmate-api-uq4x.onrender.com/health
       - type: rewrite
         source: /*
         destination: /index.html
