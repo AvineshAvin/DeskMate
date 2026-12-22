@@ -2,6 +2,7 @@
 
 from pathlib import Path
 import sys
+import time
 import httpx
 import yaml
 
@@ -59,7 +60,9 @@ def main() -> int:
     all_passed = True
 
     with httpx.Client(timeout=120.0) as client:
-        for c in cases:
+        for idx, c in enumerate(cases):
+            if idx > 0:
+                time.sleep(8)
             r = client.post(API_URL, json={"message": c["question"], "signed_in_as": "HR Admin"})
             r.raise_for_status()
             payload = r.json()

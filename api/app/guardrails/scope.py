@@ -57,7 +57,7 @@ def check_scope(text: str, use_llm: bool = True) -> ScopeResult:
     try:
         client = genai.Client(
             api_key=settings.gemini_api_key,
-            http_options=types.HttpOptions(timeout=20_000),
+            http_options=types.HttpOptions(timeout=45_000),
         )
         prompt = (
             "Classify whether the user's message is a greeting OR an HR / IT helpdesk question "
@@ -73,7 +73,6 @@ def check_scope(text: str, use_llm: bool = True) -> ScopeResult:
                 temperature=0.0,
                 response_mime_type="application/json",
                 response_schema=_ScopeClassifierOutput,
-                thinking_config=types.ThinkingConfig(thinking_budget=0),
             ),
         )
         parsed = _ScopeClassifierOutput.model_validate_json(response.text)

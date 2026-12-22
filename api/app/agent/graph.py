@@ -211,7 +211,6 @@ async def node_router(state: AgentState) -> dict[str, Any]:
                     temperature=0.0,
                     response_mime_type="application/json",
                     response_schema=_RouteDecision,
-                    thinking_config=types.ThinkingConfig(thinking_budget=0),
                 ),
             )
             decision = _RouteDecision.model_validate_json(resp.text)
@@ -472,17 +471,27 @@ async def node_grounded_answer(state: AgentState) -> dict[str, Any]:
 
     client = genai.Client(
         api_key=settings.gemini_api_key,
-        http_options=types.HttpOptions(timeout=30_000),
+        http_options=types.HttpOptions(timeout=60_000),
     )
-    resp = client.models.generate_content(
-        model=settings.gemini_model,
-        contents=user_prompt,
-        config=types.GenerateContentConfig(
-            system_instruction=system_prompt,
-            temperature=0.1,
-            thinking_config=types.ThinkingConfig(thinking_budget=0),
-        ),
-    )
+    resp = None
+    last_exc: Exception | None = None
+    for attempt in range(3):
+        try:
+            resp = client.models.generate_content(
+                model=settings.gemini_model,
+                contents=user_prompt,
+                config=types.GenerateContentConfig(
+                    system_instruction=system_prompt,
+                    temperature=0.1,
+                ),
+            )
+            break
+        except Exception as exc:
+            last_exc = exc
+            if attempt < 2:
+                await __import__("asyncio").sleep(2)
+    if resp is None:
+        raise last_exc or RuntimeError("Gemini generation failed")
     return {
         "draft_answer": (resp.text or "").strip(),
         "traces": [
