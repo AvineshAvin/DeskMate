@@ -1,12 +1,13 @@
 version: "1"
 
 services:
-  - type: pserv
+  - type: web
     name: deskmate-mcp
     runtime: docker
-    plan: starter
+    plan: free
     dockerfilePath: ./mcp_server/Dockerfile
     dockerContext: ./mcp_server
+    healthCheckPath: /health
     envVars:
       - key: MCP_DATABASE_URL
         fromDatabase:
@@ -16,7 +17,7 @@ services:
   - type: web
     name: deskmate-api
     runtime: docker
-    plan: starter
+    plan: free
     dockerfilePath: ./api/Dockerfile
     dockerContext: .
     healthCheckPath: /health
@@ -38,7 +39,7 @@ services:
           name: deskmate-db
           property: connectionString
       - key: MCP_SERVER_URL
-        value: http://deskmate-mcp:8001/mcp
+        value: https://deskmate-mcp.onrender.com/mcp
 
   - type: web
     name: deskmate-web
@@ -60,5 +61,5 @@ databases:
   - name: deskmate-db
     databaseName: deskmate
     user: deskmate_admin
-    plan: starter
+    plan: free
     postgresMajorVersion: "16"
