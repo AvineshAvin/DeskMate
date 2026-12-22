@@ -7,7 +7,6 @@ services:
     plan: starter
     dockerfilePath: ./mcp_server/Dockerfile
     dockerContext: ./mcp_server
-    healthCheckPath: /health
     envVars:
       - key: MCP_DATABASE_URL
         fromDatabase:
