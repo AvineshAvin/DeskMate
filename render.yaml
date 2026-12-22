@@ -62,4 +62,4 @@ databases:
     databaseName: deskmate
     user: deskmate_admin
     plan: starter
-    postgresVersion: "16"
+    postgresMajorVersion: "16"
