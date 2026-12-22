@@ -50,6 +50,7 @@ services:
       - "8000:8000"
     volumes:
       - ./data:/app/data:ro
+      - whisper_cache:/root/.cache/huggingface
     depends_on:
       db:
         condition: service_healthy
@@ -79,3 +80,4 @@ services:
 
 volumes:
   pgdata:
+  whisper_cache:
