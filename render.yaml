@@ -2,7 +2,7 @@ version: "1"
 
 services:
   - type: web
-    name: deskmate-mcp
+    name: workpilot-mcp
     runtime: docker
     plan: free
     dockerfilePath: ./mcp_server/Dockerfile
@@ -11,11 +11,11 @@ services:
     envVars:
       - key: MCP_DATABASE_URL
         fromDatabase:
-          name: deskmate-db
+          name: workpilot-db
           property: connectionString
 
   - type: web
-    name: deskmate-api
+    name: workpilot-api
     runtime: docker
     plan: free
     dockerfilePath: ./api/Dockerfile
@@ -36,30 +36,30 @@ services:
         value: "1"
       - key: DATABASE_URL
         fromDatabase:
-          name: deskmate-db
+          name: workpilot-db
           property: connectionString
       - key: MCP_SERVER_URL
-        value: https://deskmate-mcp.onrender.com/mcp
+        value: https://workpilot-mcp.onrender.com/mcp
 
   - type: web
-    name: deskmate-web
+    name: workpilot-web
     runtime: static
     buildCommand: cd web && npm install && npm run build
     staticPublishPath: web/dist
     routes:
       - type: rewrite
         source: /api/*
-        destination: https://deskmate-api-uq4x.onrender.com/api/*
+        destination: https://workpilot-api.onrender.com/api/*
       - type: rewrite
         source: /health
-        destination: https://deskmate-api-uq4x.onrender.com/health
+        destination: https://workpilot-api.onrender.com/health
       - type: rewrite
         source: /*
         destination: /index.html
 
 databases:
-  - name: deskmate-db
-    databaseName: deskmate
-    user: deskmate_admin
+  - name: workpilot-db
+    databaseName: workpilot
+    user: workpilot_admin
     plan: free
     postgresMajorVersion: "16"
