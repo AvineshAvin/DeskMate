@@ -49,10 +49,10 @@ services:
     routes:
       - type: rewrite
         source: /api/*
-        destination: https://workpilot-api.onrender.com/api/*
+        destination: https://workpilot-api-jnnq.onrender.com/api/*
       - type: rewrite
         source: /health
-        destination: https://workpilot-api.onrender.com/health
+        destination: https://workpilot-api-jnnq.onrender.com/health
       - type: rewrite
         source: /*
         destination: /index.html
