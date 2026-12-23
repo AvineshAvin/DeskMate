@@ -1,6 +1,6 @@
-# DeskMate — Voice-Enabled HR & IT Helpdesk Agent
+# WorkPilot — Voice-Enabled HR & IT Helpdesk Agent
 
-DeskMate is a full-stack, guardrail-first HR/IT helpdesk agent built with **LangGraph**, **Gemini API**, **PostgreSQL + pgvector**, a custom **MCP Python SDK** server, **FastAPI (SSE)**, **React + Tailwind + Framer Motion**, **faster-whisper**, **edge-tts**, and **Microsoft Presidio**.
+WorkPilot is a full-stack, guardrail-first HR/IT helpdesk agent built with **LangGraph**, **Gemini API**, **PostgreSQL + pgvector**, a custom **MCP Python SDK** server, **FastAPI (SSE)**, **React + Tailwind + Framer Motion**, **faster-whisper**, **edge-tts**, and **Microsoft Presidio**.
 
 > **Fictional Data Notice:** All employee records (`E101`–`E108`), serial numbers, and tickets are 100% fictional. Only fictional data is used because free-tier Gemini API inputs may be used to improve Google's products.
 

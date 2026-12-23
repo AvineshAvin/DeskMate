@@ -371,7 +371,7 @@ export function App() {
         {
           id: crypto.randomUUID(),
           role: "assistant",
-          content: "Unable to reach DeskMate API. Ensure services are running.",
+          content: "Unable to reach WorkPilot API. Ensure services are running.",
           blocked: true,
         },
       ]);
@@ -512,7 +512,7 @@ export function App() {
                     <div className="flex items-center gap-2 text-[15px] text-ink-secondary">
                       <span className="inline-block h-4 w-1.5 animate-pulse bg-lime" />
                       <span className="font-mono text-xs text-ink-muted">
-                        DeskMate is thinking...
+                        WorkPilot is thinking...
                       </span>
                     </div>
                   )}
@@ -590,7 +590,7 @@ export function App() {
                   type="text"
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
-                  placeholder={`Ask DeskMate as ${signedInAs}...`}
+                  placeholder={`Ask WorkPilot as ${signedInAs}...`}
                   className="h-9 min-w-0 flex-1 bg-transparent px-2 text-[14px] text-ink-primary placeholder-ink-muted focus:outline-none"
                 />
 

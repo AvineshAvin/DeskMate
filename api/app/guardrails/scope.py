@@ -48,7 +48,7 @@ def check_scope(text: str, use_llm: bool = True) -> ScopeResult:
             allowed=False,
             is_greeting=False,
             refusal_message=(
-                "I can only help with DeskMate HR and IT helpdesk topics such as leave, "
+                "I can only help with WorkPilot HR and IT helpdesk topics such as leave, "
                 "work-from-home, passwords, VPN, equipment, expenses, and support tickets."
             ),
             reason="No HR/IT topic detected",
@@ -87,7 +87,7 @@ def check_scope(text: str, use_llm: bool = True) -> ScopeResult:
             allowed=False,
             is_greeting=False,
             refusal_message=(
-                "I'm DeskMate, your HR and IT helpdesk assistant, so I can only help with workplace, "
+                "I'm WorkPilot, your HR and IT helpdesk assistant, so I can only help with workplace, "
                 "policy, and IT support questions. Let me know if you need help with leave, VPN, equipment, or a ticket!"
             ),
             reason=parsed.reason or "Out of HR/IT scope",

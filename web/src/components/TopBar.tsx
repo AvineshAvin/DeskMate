@@ -74,7 +74,7 @@ export function TopBar({
             <Shield className="h-4 w-4 stroke-[2.25]" />
           </div>
           <span className="text-[15px] font-semibold tracking-tight text-ink-primary">
-            DeskMate
+            WorkPilot
           </span>
         </div>
 

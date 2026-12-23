@@ -17,7 +17,7 @@ MCP_DATABASE_URL = os.environ.get(
 _EMP_ID_RE = re.compile(r"^E\d{3,6}$")
 _TKT_ID_RE = re.compile(r"^TKT-[A-Z0-9-]{4,20}$")
 
-mcp = MCPServer("DeskMateMCP")
+mcp = MCPServer("WorkPilotMCP")
 
 
 def _validate_employee_id(employee_id: str) -> str:
