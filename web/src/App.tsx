@@ -69,14 +69,29 @@ export function App() {
   const spaceHeldRef = useRef(false);
 
   useEffect(() => {
-    fetch("/api/employees")
-      .then((r) => r.json())
-      .then((d) => setEmployees(d.employees ?? []))
-      .catch(() => {});
-    fetch("/api/policies")
-      .then((r) => r.json())
-      .then((d) => setPolicies(d.documents ?? []))
-      .catch(() => {});
+    let cancelled = false;
+    async function loadInitial(attempt = 0) {
+      try {
+        const [empRes, polRes] = await Promise.all([
+          fetch("/api/employees"),
+          fetch("/api/policies"),
+        ]);
+        if (!empRes.ok || !polRes.ok) throw new Error("API warming up");
+        const [empData, polData] = await Promise.all([empRes.json(), polRes.json()]);
+        if (!cancelled) {
+          setEmployees(empData.employees ?? []);
+          setPolicies(polData.documents ?? []);
+        }
+      } catch {
+        if (!cancelled && attempt < 12) {
+          setTimeout(() => void loadInitial(attempt + 1), 5000);
+        }
+      }
+    }
+    void loadInitial();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
